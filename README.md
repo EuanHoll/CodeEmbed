@@ -39,6 +39,14 @@ npm run dev
 
 Open [the local playground](http://127.0.0.1:4173/). Switch between **One line**, **Range** and **Multiple ranges** under **Highlight lines**. Edits disappear on reload. Shareable playground links are limited to the built-in sample.
 
+### Git email privacy
+
+Run `npm run hooks` once per clone, or use `npm run setup` above. Git does not activate repository hooks on clone. The installer uses a local `core.hooksPath` and stops if other hooks are configured.
+
+Before committing, set `git config --local user.email "YOUR_NOREPLY_ADDRESS"` using the noreply address in your [GitHub email settings](https://github.com/settings/emails). Run `npm run privacy` to check your effective author, committer and staged text. The hooks also check commit messages and the history being pushed. Use `npm run privacy:history` to check the current branch.
+
+These are local checks for Git identity and email-shaped text. They cannot catch every possible disclosure, such as text inside screenshots. CI checks the history again before building, after the push has already reached GitHub.
+
 ## Embed in a website
 
 Use **Get embed** in the [hosted playground](https://codeembed.euanh.com/) for a versioned script URL. To self-host, run `npm run build` and copy the entire `dist/` directory, including `chunks/`, to the site's static `/code-embed/` directory. Serve JS modules over HTTP(S). Load the module once per page.

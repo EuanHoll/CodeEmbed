@@ -22,10 +22,13 @@
     }
   },
   "scripts": {
-    "setup": "npm ci && playwright install chromium --only-shell",
+    "setup": "npm run hooks && npm ci && playwright install chromium --only-shell",
+    "hooks": "node scripts/git-privacy.mjs install",
+    "privacy": "node scripts/git-privacy.mjs pre-commit",
+    "privacy:history": "node scripts/git-privacy.mjs history",
     "dev": "node build.mjs --dev",
     "build": "tsc && node build.mjs",
-    "test": "npm run build && node --test tests/render.test.mjs && playwright test"
+    "test": "npm run build && node --test tests/render.test.mjs tests/git-privacy.test.mjs && playwright test"
   },
   "dependencies": {
     "@shikijs/langs": "^4.6.1",
