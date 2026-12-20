@@ -49,7 +49,9 @@ These are local checks for Git identity and email-shaped text. They cannot catch
 
 ## Embed in a website
 
-Use **Get embed** in the [hosted playground](https://codeembed.euanh.com/) for a versioned script URL. To self-host, run `npm run build` and copy the entire `dist/` directory, including `chunks/`, to the site's static `/code-embed/` directory. Serve JS modules over HTTP(S). Load the module once per page.
+Use **Get embed** in the [hosted playground](https://codeembed.euanh.com/) for a versioned script URL. To self-host, download the [v1.0.0 browser ZIP](https://github.com/EuanHoll/CodeEmbed/releases/download/v1.0.0/code-embed-1.0.0.zip) and copy its entire `code-embed/` folder to your site's static root. Keep the `chunks/` directory alongside `code-embed.js`. Serve JS modules over HTTP(S). Load the module once per page.
+
+To build from source instead, run `npm run build` and copy the contents of `dist/` into `/code-embed/` on your site.
 
 ```html
 <script type="module" src="/code-embed/code-embed.js"></script>
@@ -73,7 +75,7 @@ Escape code as HTML text (especially `&` and `<`). The preformatted content rema
 
 ## Optional local npm package
 
-Plain HTML sites can serve the build directly. For a project with a bundler, run `npm run build` then `npm pack` here. In the consuming project, run `npm install /path/to/euanh-code-embed-0.1.0.tgz` using the archive path printed by npm. This works while the package remains unpublished.
+For a project with a bundler, download the [v1.0.0 package](https://github.com/EuanHoll/CodeEmbed/releases/download/v1.0.0/euanh-code-embed-1.0.0.tgz) or run `npm run build` then `npm pack` here. In the consuming project, run `npm install /path/to/euanh-code-embed-1.0.0.tgz` with the path to the archive. The package is available through GitHub Releases and remains unpublished on npm.
 
 Use `import '@euanh/code-embed'` in the browser entry point. On the server, use `import { renderCode } from '@euanh/code-embed/render'`.
 

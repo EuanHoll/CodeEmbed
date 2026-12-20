@@ -1,6 +1,6 @@
 {
   "name": "@euanh/code-embed",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Interactive, themeable code snippets for the web",
   "private": true,
   "license": "PolyForm-Noncommercial-1.0.0",
