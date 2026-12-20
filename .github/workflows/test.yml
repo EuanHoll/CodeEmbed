@@ -1,0 +1,123 @@
+name: CodeEmbed checks and production
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Production action
+        type: choice
+        options: [deploy, rollback]
+        required: true
+      confirm_sha:
+        description: Paste the full current main commit SHA to confirm the action
+        type: string
+        required: true
+permissions:
+  contents: read
+
+jobs:
+  test:
+    if: >-
+      github.repository_id == '1504920822' && github.ref == 'refs/heads/main' &&
+      github.actor_id == '13416922' && github.triggering_actor == 'EuanHoll'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    outputs:
+      checksum: ${{ steps.package.outputs.checksum }}
+    steps:
+      - name: Validate manual request
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          REQUESTED: ${{ inputs.confirm_sha }}
+          TRIGGER: ${{ github.triggering_actor }}
+        run: |
+          test "$GITHUB_ACTOR_ID" = 13416922 && test "$TRIGGER" = EuanHoll && test "$REQUESTED" = "$GITHUB_SHA" || exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npx --no-install playwright install --with-deps chromium --only-shell
+      - run: npm test
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+      - run: python -m pip install mistune==3.3.4
+      - run: python examples/test_mistune.py
+      - run: python deployment/test_server.py
+      - id: package
+        run: |
+          python deployment/package.py "$GITHUB_SHA"
+          echo "checksum=$(sha256sum release.zip | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'workflow_dispatch' && inputs.operation == 'deploy'
+        with:
+          name: site-${{ github.run_id }}-${{ github.run_attempt }}
+          path: release.zip
+          retention-days: 2
+          if-no-files-found: error
+
+  production:
+    needs: test
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.repository_id == '1504920822' &&
+      github.event.repository.visibility == 'public' && github.ref == 'refs/heads/main' &&
+      github.actor_id == '13416922' && github.triggering_actor == 'EuanHoll' &&
+      inputs.confirm_sha == github.sha && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: production
+    concurrency:
+      group: production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: inputs.operation == 'deploy'
+        with:
+          name: site-${{ github.run_id }}-${{ github.run_attempt }}
+      # No source checkout, build tools or application code in this job.
+      - name: Verify the artifact and activate through the restricted SSH command
+        shell: bash
+        env:
+          OPERATION: ${{ inputs.operation }}
+          EXPECTED: ${{ needs.test.outputs.checksum }}
+          GH_TOKEN: ${{ github.token }}
+          VPS_DEPLOY_KEY: ${{ secrets.VPS_DEPLOY_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          umask 077
+          case "$OPERATION" in
+            deploy)
+              test -f release.zip
+              digest=$(sha256sum release.zip | cut -d' ' -f1)
+              test "$digest" = "$EXPECTED" ;;
+            rollback) digest=previous ;;
+            *) exit 1 ;;
+          esac
+          command="$OPERATION $GITHUB_SHA $digest"
+          ssh_dir=$(mktemp -d)
+          trap 'rm -f "$ssh_dir/key" "$ssh_dir/hosts"; rmdir "$ssh_dir"' EXIT
+          printf '%s\n' "$VPS_DEPLOY_KEY" | tr -d '\r' > "$ssh_dir/key"
+          printf '%s\n' "$VPS_KNOWN_HOSTS" | tr -d '\r' > "$ssh_dir/hosts"
+          host=$(cut -d' ' -f1 "$ssh_dir/hosts")
+          [[ "$host" =~ ^[0-9.]+$ ]]
+          echo "::add-mask::$host"
+          unset VPS_DEPLOY_KEY VPS_KNOWN_HOSTS
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          token=$(curl -fsSG -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            --data-urlencode "audience=codeembed:$command" "$ACTIONS_ID_TOKEN_REQUEST_URL" | jq -er .value)
+          echo "::add-mask::$token"
+          {
+            printf '%s\n' "$token"
+            if [[ "$OPERATION" == deploy ]]; then cat release.zip; fi
+          } | ssh -T -i "$ssh_dir/key" -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=15 \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/hosts" \
+            "codeembed-deploy@$host" "$command" | tee "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,21 @@
+name: Feature request
+description: Suggest an improvement for people publishing or reading code snippets.
+title: "[Feature] "
+body:
+  - type: markdown
+    attributes:
+      value: Please check existing issues first. Keep examples free of private information.
+  - type: textarea
+    id: need
+    attributes:
+      label: What are you trying to do?
+      description: Describe the problem and who runs into it.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: How would you like CodeEmbed to work?
+      description: A small example of the proposed behaviour helps.
+    validations:
+      required: true

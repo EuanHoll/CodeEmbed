@@ -1,0 +1,46 @@
+name: Bug report
+description: Report a problem with the viewer, playground or generated HTML.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report will be public. Remove credentials, private URLs and unpublished code.
+        Report security problems privately using the Security tab.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where did this happen?
+      options:
+        - Hosted playground
+        - Embed on a website
+        - Local build or server rendering
+        - Markdown integration
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser or runtime and version
+      placeholder: Firefox 145 on Windows 11
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Include a small, public code sample if possible.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead?
+    validations:
+      required: true

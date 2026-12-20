@@ -1,0 +1,73 @@
+code-embed { display: block; min-width: 0; }
+code-embed .ce-frame {
+  --accent: var(--code-embed-accent, var(--ce-tint));
+  --rule: color-mix(in srgb, var(--ce-fg) 13%, var(--ce-bg));
+  --muted: color-mix(in srgb, var(--ce-fg) 56%, var(--ce-bg));
+  position: relative; overflow: hidden; color-scheme: dark;
+  color: var(--ce-fg); background: var(--ce-bg);
+  font: 400 var(--code-embed-size, 14px)/1.8 var(--code-embed-font, ui-monospace, Consolas, monospace);
+  text-align: left; letter-spacing: normal; direction: ltr;
+  border: 1px solid var(--rule); border-radius: var(--code-embed-radius, 12px);
+}
+code-embed .ce-frame.light { color-scheme: light }
+code-embed .ce-bar, code-embed .ce-actions {
+  display: flex; align-items: center; gap: 12px;
+}
+code-embed .ce-bar {
+  position: relative; padding: 10px 16px 10px 20px; font-size: 13px;
+  background: color-mix(in srgb, var(--ce-fg) 4%, var(--ce-bg));
+  border-bottom: 1px solid var(--rule); min-height: 28px;
+}
+code-embed .ce-file { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600 }
+code-embed .ce-lang {
+  margin-left: auto; font-size: 11px; font-weight: 600; white-space: nowrap;
+  color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent);
+  padding: 0 7px; border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent); border-radius: 5px;
+}
+code-embed .ce-frame button {
+  all: unset; box-sizing: border-box; cursor: pointer; color: var(--muted);
+  user-select: none; flex: none; text-align: center;
+}
+code-embed .ce-actions button { display: grid; place-items: center; min-width: 24px; height: 28px; font-size: 12px }
+code-embed .ce-frame button:hover { color: var(--ce-fg) }
+code-embed .ce-frame :focus-visible { outline: 2px solid var(--accent); outline-offset: -2px }
+code-embed:not(:defined) .ce-actions, code-embed .ce-frame:not(.has-selection) .ce-link { display: none }
+code-embed .ce-status:not(:empty) {
+  position: absolute; right: 12px; top: calc(100% + 6px); z-index: 1;
+  background: var(--ce-fg); color: var(--ce-bg); padding: 3px 9px; font-size: 12px; border-radius: 5px;
+}
+code-embed .ce-frame pre, code-embed .ce-frame code {
+  display: block; margin: 0; border: 0; padding: 0; background: none; color: inherit;
+  font: inherit; white-space: normal; text-shadow: none; tab-size: var(--code-embed-tab-size, 2);
+}
+code-embed .ce-frame pre { overflow: auto; padding: 18px 0; max-height: var(--code-embed-max-height, none) }
+code-embed .ce-frame code { min-width: 100%; width: max-content }
+code-embed .ce-row { display: flex; padding-right: 1.4em; scroll-margin-block: 4em }
+code-embed .ce-text { white-space: pre; min-width: 0; flex: 1 }
+code-embed[wrap] .ce-frame code { width: auto }
+code-embed[wrap] .ce-text { white-space: pre-wrap; overflow-wrap: anywhere }
+code-embed .ce-frame .ce-num {
+  display: flex; justify-content: flex-end; align-items: flex-start;
+  width: calc(var(--ce-digits) * 1ch + 3.5em); padding: 0 1.55em 0 0;
+  position: relative; font-variant-numeric: tabular-nums; touch-action: none;
+}
+code-embed .ce-frame .ce-num:hover { background: color-mix(in srgb, var(--accent) 8%, transparent) }
+code-embed .ce-num::before { content: attr(data-n) }
+code-embed .added { --marker: #36ba78 }
+code-embed .removed { --marker: #ee5964 }
+code-embed .added .ce-num::after, code-embed .removed .ce-num::after {
+  content: '+'; position: absolute; right: .42em; color: #36ba78;
+}
+code-embed .removed .ce-num::after { content: '−'; color: #ee5964 }
+code-embed .marked { --marker: var(--accent) }
+code-embed .ce-row:is(.marked,.added,.removed) {
+  box-shadow: inset 3px 0 var(--marker);
+  background: color-mix(in srgb, var(--marker) 10%, var(--ce-bg));
+}
+code-embed .ce-frame .marked .ce-num { color: var(--accent) }
+code-embed[focus] .ce-frame:has(.marked) .ce-row:not(.marked,:hover,:focus-within) .ce-text { opacity: .48 }
+@media (max-width: 550px) {
+  code-embed .ce-bar { padding-inline: 10px; gap: 7px }
+  code-embed .ce-frame .ce-num { width: calc(var(--ce-digits) * 1ch + 2.4em); padding-right: 1.1em }
+  code-embed .ce-row { padding-right: .8em }
+}

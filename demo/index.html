@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%228%22%20fill%3D%22%23101f28%22%2F%3E%3Cpath%20d%3D%22M14%206%204%2016l10%2010%22%20stroke%3D%22%236cf5ba%22%20fill%3D%22none%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M20%208h6M14%2016h10m-4%208h6%22%20fill%3D%22none%22%20stroke%3D%22%23f4fffb%22%20stroke-width%3D%223.6%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E">
+  <title>CodeEmbed · Playground</title>
+  <link rel="stylesheet" href="./demo.css">
+  <script type="module" src="./demo.js"></script>
+</head>
+<body>
+  <header>
+    <nav>
+      <div class="brand">
+        <svg width="35" height="35" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+          <rect width="32" height="32" rx="8" fill="#101f28"/>
+          <path d="M14 6 4 16l10 10" stroke="#6cf5ba" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M20 8h6M14 16h10m-4 8h6" fill="none" stroke="#f4fffb" stroke-width="3.6" stroke-linecap="round"/>
+        </svg>CodeEmbed
+      </div>
+      <button id="docs">Quick start</button>
+      <a href="https://github.com/EuanHoll/CodeEmbed" target="_blank" rel="noopener">GitHub
+        <svg viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></svg>
+      </a>
+    </nav>
+  </header>
+  <main>
+    <div class="heading">
+      <div><h1>Playground</h1><p>Drag over the line numbers to highlight code. Hold <kbd id="modifier">Ctrl</kbd> to add more ranges.</p></div>
+      <button class="primary" id="embed"><svg viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg> Get embed</button>
+    </div>
+    <div class="layout">
+      <section class="workspace" aria-label="Code playground">
+        <div class="toolbar">
+          <button aria-pressed="true" id="preview"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>Preview</button>
+          <button aria-pressed="false" id="edit"><svg viewBox="0 0 24 24"><path d="m4 16 13-13 4 4L8 20l-5 1zM14 6l4 4"/></svg>Edit code</button>
+          <button id="expand" aria-label="Expand preview" title="Expand preview"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M9 20H4v-5m11 5h5v-5"/></svg></button>
+        </div>
+        <div class="stage">
+          <code-embed id="example" language="typescript" file="server/pages.ts" start="24" highlight="25-26,30-31" wrap><pre>export function readRows(text: string): string[] {
+  const bytes = Buffer.byteLength(text, 'utf8');
+  if (bytes &gt; 8_000_000) throw Error('Byte limit');
+
+  const rows: string[] = [];
+  for (const row of text.split('\n')) {
+    if (!row.trim()) continue;
+    if (rows.length &gt;= 5000) throw Error('Row limit');
+    rows.push(row);
+  }
+
+  return rows;
+}</pre></code-embed>
+          <textarea id="source" aria-label="Source code" spellcheck="false" autocapitalize="off" hidden></textarea>
+        </div>
+        <div class="hint">
+          <svg viewBox="0 0 24 24"><path d="m5 3 14 10-7 1-4 6zM12 14l5 7"/></svg>
+          <span id="tip" aria-live="polite">Click a line number to select it. <kbd>Shift</kbd> + click selects a range.</span>
+          <button id="use" hidden>Highlight</button>
+          <button id="clear" hidden>Clear selection</button>
+        </div>
+      </section>
+      <aside>
+        <div class="top"><h2>Settings</h2><button id="reset"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 2 8M4 4v6h6"/></svg>Reset</button></div>
+        <form id="settings">
+          <div class="picker">
+            <div class="top">
+              <label for="theme">Theme</label>
+              <button type="button" id="browse"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Browse</button>
+              <button type="button" id="import"><svg viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M3 15v5h18v-5"/></svg>Import</button>
+            </div>
+            <div class="theme"><span class="swatch"></span><select name="theme" id="theme"></select></div>
+            <small id="storage-warning" hidden>Storage unavailable. Imported themes will last until you reload.</small>
+          </div>
+          <label>Language<select name="language"></select></label>
+          <label>File name<input name="file" value="server/pages.ts" autocomplete="off"></label>
+          <div class="pair">
+            <label>Start line<input name="start" type="number" min="1" max="1000000000" value="24" required></label>
+            <label>Highlight lines<input name="highlight" value="25-26,30-31" placeholder="1,3-5" pattern="[0-9, \-]*" aria-describedby="syntax" autocomplete="off"></label>
+          </div>
+          <div class="examples">
+            <div class="presets" role="group" aria-label="Highlight examples">
+              <button type="button" data-example="single">One line</button>
+              <button type="button" data-example="range">Range</button>
+              <button type="button" data-example="multiple" aria-pressed="true">Multiple ranges</button>
+            </div>
+            <span id="syntax">Use a dash for a range and commas to combine lines or ranges.</span>
+          </div>
+          <div class="switches">
+            <label>Wrap long lines<input type="checkbox" name="wrap" role="switch" checked></label>
+            <label>Dim other lines<input type="checkbox" name="focus" role="switch"></label>
+          </div>
+        </form>
+      </aside>
+    </div>
+    <p id="prose">Try a link from an article &nbsp;·&nbsp; See how the parser checks the <a href="#example-L25-L26">payload size</a>, the <a href="#example-L31">number of rows</a> or <a href="#example-L25-L26,L30-L31">both limits together</a>.</p>
+    <p class="licence">CodeEmbed is available for <a href="https://polyformproject.org/licenses/noncommercial/1.0.0" target="_blank" rel="noopener">noncommercial use</a>.</p>
+  </main>
+  <dialog id="export" aria-labelledby="title">
+    <div class="top"><h2 id="title"></h2><button id="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
+    <p id="install">Copy the built <code>dist/</code> folder to <code>/code-embed/</code> on your site. Include the module once per page.</p>
+    <div id="sharing" hidden>
+      <div class="presets">
+        <button id="inline" aria-pressed="true">Include theme in HTML</button>
+        <button id="hosted" aria-pressed="false">Hosted JSON</button>
+      </div>
+      <div id="url-settings" hidden>
+        <p><button id="download">Download JSON</button> and host it on your site. For another domain, allow cross-origin requests (CORS).</p>
+        <label>JSON URL<input id="url" placeholder="/themes/my-theme.json" autocomplete="off"></label>
+        <small id="url-error" role="alert"></small>
+      </div>
+    </div>
+    <textarea id="output" readonly aria-label="Embed HTML" spellcheck="false"></textarea>
+    <p>Use a unique ID per snippet. Link to lines with <code id="fragment"></code>.</p>
+    <button class="primary" id="copy">Copy HTML</button>
+  </dialog>
+  <dialog id="library" aria-labelledby="library-title">
+    <div class="top"><h2 id="library-title">Theme library</h2><button id="dismiss" aria-label="Dismiss"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
+    <div class="toolbar">
+      <button data-panel="gallery">Browse</button>
+      <button data-panel="saved">Saved <span id="count"></span></button>
+      <button data-panel="upload">Import</button>
+    </div>
+    <div id="library-body">
+      <p role="status" id="notice"></p>
+      <div id="cards"></div>
+      <div id="upload" hidden>
+        <p>In VS Code, run <strong>Developer: Generate Color Theme from Current Settings</strong> in the Command Palette, then paste the result below.</p>
+        <input type="file" id="file-picker" accept=".json,.jsonc,.vsix" hidden>
+        <button id="drop">
+          <svg viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M3 15v5h18v-5"/></svg>
+          Choose a file or drop it here
+          <small>JSON or JSONC up to 2 MiB · VSIX up to 32 MiB</small>
+        </button>
+        <div class="top"><label for="paste">Paste JSON</label><button id="sample">Try example</button></div>
+        <textarea id="paste" placeholder='{ "name": "My theme", "colors": { … } }' spellcheck="false"></textarea>
+        <div class="top"><small>Saved in this browser only. Files stay on your device.</small><button class="primary" id="apply">Import JSON</button></div>
+      </div>
+    </div>
+  </dialog>
+</body>
+</html>
