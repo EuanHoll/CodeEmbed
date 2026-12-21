@@ -1,4 +1,4 @@
-import { attributes, firstLine, matcher, type Options } from './shared.js'
+import { attributes, firstLine, lineNumber, linkButton, matcher, type Options } from './shared.js'
 import type { ThemeRegistration } from 'shiki/core'
 import { trackDrag } from './drag.js'
 
@@ -29,6 +29,8 @@ export class CodeEmbed extends HTMLElement {
   private ignoreClick = false
 
   get selectedLines() { return this.selection }
+  get readOnly() { return this.hasAttribute('readonly') }
+  set readOnly(value: boolean) { this.toggleAttribute('readonly', !!value) }
   get code() { return this.source ?? this.textContent ?? '' }
   set code(value: string) {
     this.source = value
@@ -61,6 +63,7 @@ export class CodeEmbed extends HTMLElement {
     this.active = true
     if (this.source === undefined && this.querySelector(':scope > .ce-frame')) {
       this.source = this.querySelector('.ce-frame code')!.textContent ?? ''
+      this.syncReadOnly()
       this.onHash()
     } else {
       this.source ??= (this.querySelector('pre') ?? this).textContent ?? ''
@@ -71,6 +74,7 @@ export class CodeEmbed extends HTMLElement {
   attributeChangedCallback(name: string, previous: string | null, value: string | null) {
     if (!this.active || previous === value) return
     if (name === 'highlight') this.select(this.selection)
+    else if (name === 'readonly') this.toggleReadOnly()
     else if (name !== 'focus' && name !== 'wrap') this.render()
   }
 
@@ -81,6 +85,7 @@ export class CodeEmbed extends HTMLElement {
       language: this.getAttribute('language') ?? undefined, theme: this.getAttribute('theme') ?? undefined,
       start: Number(this.getAttribute('start')), highlight: this.getAttribute('highlight') ?? undefined,
       added: this.getAttribute('added') ?? undefined, removed: this.getAttribute('removed') ?? undefined,
+      readonly: this.readOnly,
     }
     try {
       const { renderFrame } = await import('./render.js')
@@ -95,6 +100,8 @@ export class CodeEmbed extends HTMLElement {
       if (version !== this.version) return
       this.cancelDrag?.()
       this.innerHTML = html
+      // The attribute may have changed while the frame was rendering.
+      this.syncReadOnly()
       if (this.id) this.onHash()
       else this.select(this.selection)
     } catch (error) {
@@ -106,8 +113,38 @@ export class CodeEmbed extends HTMLElement {
     }
   }
 
+  // Swap the gutter between buttons and plain numbers without re-highlighting,
+  // so pre-rendered viewers never need the syntax engine for this.
+  private syncReadOnly() {
+    const readonly = this.readOnly
+    this.querySelectorAll<HTMLElement>('.ce-num').forEach(num => {
+      if ((num.tagName === 'BUTTON') !== readonly) return
+      const row = num.closest('.ce-row')!
+      const diff = row.classList.contains('added') ? ' added' : row.classList.contains('removed') ? ' removed' : ''
+      num.outerHTML = lineNumber(Number(num.dataset.n), diff, row.classList.contains('marked'), readonly)
+    })
+    if (readonly) this.querySelector('.ce-link')?.remove()
+    else if (this.id && !this.querySelector('.ce-link')) {
+      this.querySelector('.ce-actions')?.insertAdjacentHTML('afterbegin', linkButton)
+    }
+  }
+
+  private toggleReadOnly() {
+    this.cancelDrag?.()
+    this.syncReadOnly()
+    if (!this.readOnly) {
+      if (this.id) this.onHash()
+      return
+    }
+    const previous = this.selection
+    this.select('')
+    if (previous) this.notifySelection()
+  }
+
   private onHash = () => {
     this.cancelDrag?.()
+    // Readers can't change a read-only viewer, including through the URL.
+    if (this.readOnly) return
     let hash = location.hash.slice(1)
     try { hash = decodeURIComponent(hash) } catch { /* malformed fragment */ }
     const prefix = this.id + '-L'
@@ -133,11 +170,12 @@ export class CodeEmbed extends HTMLElement {
     this.selection = range
     if (!range) this.anchor = undefined
     const marked = matcher(range || this.getAttribute('highlight') || '')
-    this.querySelectorAll<HTMLButtonElement>('.ce-num').forEach(button => {
-      const active = marked(Number(button.dataset.n))
-      if (button.getAttribute('aria-pressed') === String(active)) return
-      button.setAttribute('aria-pressed', String(active))
-      button.closest('.ce-row')!.classList.toggle('marked', active)
+    this.querySelectorAll<HTMLElement>('.ce-num').forEach(num => {
+      const active = marked(Number(num.dataset.n))
+      num.closest('.ce-row')!.classList.toggle('marked', active)
+      if (num.tagName === 'BUTTON' && num.getAttribute('aria-pressed') !== String(active)) {
+        num.setAttribute('aria-pressed', String(active))
+      }
     })
     this.querySelector('.ce-frame')?.classList.toggle('has-selection', !!range)
     const copy = this.querySelector<HTMLButtonElement>('.ce-copy')
@@ -154,6 +192,7 @@ export class CodeEmbed extends HTMLElement {
   }
 
   private update(range: string) {
+    if (this.readOnly) return
     this.select(range)
     if (this.id) {
       history.replaceState(history.state, '', this.url(range))
@@ -175,7 +214,7 @@ export class CodeEmbed extends HTMLElement {
   private onKey = (event: KeyboardEvent) => {
     if (event.key !== 'Escape') return
     if (this.cancelDrag) this.cancelDrag()
-    else this.clearSelection()
+    else if (!this.readOnly) this.clearSelection()
   }
 
   private interval(from: number, to: number, base = '', toggle = false) {
@@ -187,7 +226,7 @@ export class CodeEmbed extends HTMLElement {
   }
 
   private onPointerDown = (event: PointerEvent) => {
-    if (event.button !== 0 || !event.isPrimary || this.cancelDrag) return
+    if (event.button !== 0 || !event.isPrimary || this.cancelDrag || this.readOnly) return
     this.ignoreClick = false
     const button = (event.target as Element).closest<HTMLButtonElement>('.ce-num')
     if (!button) return
@@ -211,6 +250,7 @@ export class CodeEmbed extends HTMLElement {
     const button = (event.target as Element).closest('button')
     if (!button) return
     if (button.classList.contains('ce-num')) {
+      if (this.readOnly) return
       // Browsers synthesize a click after pointerup, including after a drag.
       if (this.ignoreClick && event.detail !== 0) return
       const n = Number(button.dataset.n)
@@ -222,7 +262,7 @@ export class CodeEmbed extends HTMLElement {
       return
     }
     const link = button.classList.contains('ce-link')
-    if (!link && !button.classList.contains('ce-copy')) return
+    if (link ? this.readOnly : !button.classList.contains('ce-copy')) return
     let text = this.code
     if (link) text = this.url(this.selection)
     else if (this.selection) {

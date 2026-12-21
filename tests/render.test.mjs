@@ -41,3 +41,20 @@ test('all bundled languages and theme imports resolve', async () => {
     assert.doesNotMatch(await renderCode('text', { theme }), /--ce-bg:#0f1d1d/i)
   }
 })
+
+test('read-only output keeps marks but renders plain, unlinked line numbers', async () => {
+  const html = await renderCode('a\nb\nc\nd', {
+    id: 'fixed', start: 9, highlight: '10', added: '11', removed: '12', readonly: true,
+  })
+  assert.match(html, /^<code-embed id="fixed" start="9" highlight="10" added="11" removed="12" readonly>/)
+  assert.match(html, /class="ce-row marked" id="fixed-L10"><span class="ce-num" data-n="10"><\/span>/)
+  assert.match(html, /class="ce-row added" id="fixed-L11">/)
+  assert.match(html, /class="ce-row removed" id="fixed-L12">/)
+  const markup = html.split('</style>')[1]
+  assert.doesNotMatch(markup, /<button[^>]*ce-num|aria-pressed|Select line|ce-link/)
+  assert.match(markup, /class="ce-copy"/)
+  const interactive = await renderCode('a', { id: 'open', readonly: false })
+  assert.match(interactive, /^<code-embed id="open"><style>/)
+  assert.match(interactive, /<button type="button" class="ce-num" data-n="1" aria-label="Select line 1" aria-pressed="false">/)
+  assert.match(interactive, /class="ce-link"/)
+})

@@ -68,6 +68,7 @@ select { appearance: none; padding-right: 30px; background: right 13px center / 
 #tip { overflow-wrap: anywhere; min-width: 0 }
 .switches { display: grid; gap: 19px; margin-top: 5px; padding: 21px 0 4px; border-top: 1px solid var(--line) }
 .switches label { cursor: pointer; font-size: 14px }
+#readonly-note { margin-top: -13px }
 input[type=checkbox] { appearance: none; border: 0; cursor: pointer; border-radius: 22px; width: 37px; height: 22px; background: #c4cfcb; margin: 0; padding: 3px }
 input[type=checkbox]:checked { background: var(--green) }
 input[type=checkbox]::before { content: ''; display: block; width: 16px; height: 16px; background: white; border-radius: 50%; box-shadow: 0 1px 2px #0003 }

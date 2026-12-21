@@ -1,6 +1,6 @@
 import type { ThemedToken } from 'shiki/core'
 import { highlight } from './highlight.js'
-import { escapeHtml as esc, firstLine, matcher, attributes, type Options } from './shared.js'
+import { escapeHtml as esc, firstLine, matcher, attributes, lineNumber, linkButton, type Options } from './shared.js'
 import css from './viewer.css'
 
 export { registerTheme } from './highlight.js'
@@ -40,10 +40,10 @@ export async function renderFrame(code: string, options: Options) {
     const diff = added(n) ? ' added' : removed(n) ? ' removed' : ''
     const marker = marked(n) ? ' marked' : ''
     const anchor = options.id ? ' id="' + esc(options.id) + '-L' + n + '"' : ''
-    return `<span class="ce-row${marker}${diff}"${anchor}><button type="button" class="ce-num" data-n="${n}" aria-label="Select line ${n}${diff}" aria-pressed="${marked(n)}"></button><span class="ce-text">${line.map(tokenHtml).join('')}</span></span>`
+    return `<span class="ce-row${marker}${diff}"${anchor}>${lineNumber(n, diff, marked(n), options.readonly)}<span class="ce-text">${line.map(tokenHtml).join('')}</span></span>`
   }).join('\n')
   const file = options.file ? `<span class="ce-file" title="${esc(options.file)}">${esc(options.file)}</span>` : ''
-  const link = options.id ? '<button type="button" class="ce-link" title="Copy line link" aria-label="Copy line link">Link</button>' : ''
+  const link = options.id && !options.readonly ? linkButton : ''
   return `<style>${css}</style><div class="ce-frame${light ? ' light' : ''}" style="${style}">
     <div class="ce-bar">${file}<span class="ce-lang">${esc(label)}</span>
       <span class="ce-actions">${link}<button type="button" class="ce-copy" aria-label="Copy code" title="Copy code">${copy}</button></span>

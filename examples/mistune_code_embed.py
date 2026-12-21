@@ -17,7 +17,7 @@ class CodeEmbedMixin:
         attrs = {"language": parts[0]}
         for item in parts[1:]:
             name, sep, value = item.partition("=")
-            if not sep and name in {"wrap", "focus"}:
+            if not sep and name in {"wrap", "focus", "readonly"}:
                 attrs[name] = ""
             elif sep and name in {"file", "theme", "start", "highlight", "added", "removed"}:
                 attrs[name] = value

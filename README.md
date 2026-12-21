@@ -69,6 +69,7 @@ Escape code as HTML text (especially `&` and `<`). The preformatted content rema
 - **Lines** use the displayed numbers. `start` defaults to 1. `highlight="3,7-9"`, `added="4"` and `removed="5-6"` support lists and inclusive ranges.
 - **Interaction** — drag in either direction over the numbers, or click a number and Shift-click another. Ctrl/⌘-click toggles individual lines and Ctrl/⌘-drag adds another range. Copy uses the selected lines in source order, or the full snippet when there is no selection. Escape cancels an active drag or restores the original highlights. Clipboard access requires HTTPS or localhost.
 - **Links** — set a unique `id` to enable link copying. Link to `#parser-L26`, `#parser-L24-L26` or `#parser-L24-L25,L27` from prose. The `line-select` event bubbles with the selected lines in `detail` (for example `24-25,27`), or an empty string on clear. Read `.selectedLines` or call `.clearSelection()` to reset.
+- **Read-only** — add the boolean `readonly` attribute when readers shouldn't change what is highlighted. Your `highlight`, `added` and `removed` lines render as usual, but clicking, dragging, the keyboard and `#parser-L26` links don't select lines. The page URL is never changed, `line-select` doesn't fire from reader input and `.selectedLines` stays empty. Line numbers become plain text with no button role or pointer cursor, and the link button is hidden. Copy still copies the whole snippet. Toggle the attribute or the `.readOnly` property at runtime. Turning it on clears any selection and fires `line-select` with an empty string. Turning it off restores normal behaviour. [Try a read-only example](https://codeembed.euanh.com/?readonly). The v1.0.0 downloads don't include this attribute yet, so build from source to self-host it.
 - **Appearance** — `focus` dims unmarked lines, `wrap` wraps long lines. Both are boolean HTML attributes. Omit them to disable. Set CSS variables on the host for `--code-embed-font`, `--code-embed-size`, `--code-embed-accent`, `--code-embed-radius`, `--code-embed-tab-size` and `--code-embed-max-height`.
 - **Language** — TypeScript, JavaScript, TSX, JSX, Python, HTML, CSS, JSON, shell, Rust, Go, SQL, Zig, C++, Java and YAML. Unknown languages use plain text. The playground lists the accepted names.
 - **Themes** — `forest` (default), `dark-plus`, `light-plus`, `github-dark`, `github-light`, `dracula`, `nord`, `catppuccin-mocha`, `catppuccin-latte`, `tokyo-night`, `one-dark-pro`, `rose-pine-dawn`, `solarized-light`, `monokai`, `material-theme-lighter` and `vitesse-light`. Grammars and additional themes load on demand.
@@ -102,6 +103,8 @@ const html = await renderCode(source, {
 })
 ```
 
+Pass `readonly: true` to render a read-only viewer. The returned element keeps the `readonly` attribute, and its line numbers are plain text instead of buttons.
+
 The returned HTML contains styles and highlighted lines. Load the browser module for interactions. It upgrades pre-rendered viewers without fetching the syntax engine until a fresh render is needed. The current renderer emits inline CSS and token styles, so check your site's style policy.
 
 ## Markdown with Mistune 3
@@ -115,7 +118,7 @@ class ArticleRenderer(CodeEmbedMixin, SafeHTMLRenderer):
     pass
 ```
 
-Use `ArticleRenderer()` when constructing the Mistune Markdown parser. Provide a language after the opening fence. The mixin escapes source and accepts only known options.
+Use `ArticleRenderer()` when constructing the Mistune Markdown parser. Provide a language after the opening fence. The mixin escapes source and accepts only known options. Add `readonly`, `wrap` or `focus` without a value to turn them on.
 
 ````markdown
 ```ts id=sample file="hello.ts" start=9 highlight="10" theme="forest" wrap

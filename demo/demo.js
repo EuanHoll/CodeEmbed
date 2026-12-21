@@ -23,6 +23,8 @@ const presets = document.querySelectorAll('[data-example]')
 const languages = {typescript:'TypeScript', javascript:'JavaScript', tsx:'TSX', jsx:'JSX', python:'Python', html:'HTML', css:'CSS', json:'JSON', shellscript:'Shell', rust:'Rust', go:'Go', sql:'SQL', zig:'Zig', cpp:'C++', java:'Java', yaml:'YAML', text:'Plain text'}
 for (const [value, label] of Object.entries(languages)) fields.language.add(new Option(label, value))
 source.value = initial
+// Open https://codeembed.euanh.com/?readonly to start with a read-only example.
+if (new URLSearchParams(location.search).has('readonly')) fields.readonly.checked = true
 form.onsubmit = e => e.preventDefault()
 
 function examples() {
@@ -63,12 +65,13 @@ function configure() {
   const sample = source.value === initial && fields.start.value === '24'
   if (sample) viewer.id = 'example'
   else viewer.removeAttribute('id')
-  get('prose').hidden = !source.hidden || !sample
+  get('prose').hidden = !source.hidden || !sample || viewer.readOnly
 }
 function selection() {
   const range = viewer.selectedLines
   get('use').hidden = get('clear').hidden = !range || !source.hidden
   if (!source.hidden) get('tip').textContent = 'Paste or edit your snippet, then switch to Preview.'
+  else if (viewer.readOnly) get('tip').textContent = 'Read-only. Readers see the highlighted lines but can\'t change them.'
   else if (range) get('tip').textContent = 'Selected ' + range.replaceAll('-', '–').replaceAll(',', ', ')
   else get('tip').innerHTML = tip
 }
@@ -94,7 +97,7 @@ function expand() {
   get('expand').title = expanded ? 'Collapse preview' : 'Expand preview'
   get('expand').setAttribute('aria-label', get('expand').title)
 }
-form.oninput = () => { clear(); configure() }
+form.oninput = () => { clear(); configure(); selection() }
 get('edit').onclick = () => edit(true)
 get('preview').onclick = () => edit(false)
 get('expand').onclick = expand
@@ -116,8 +119,8 @@ get('use').onclick = () => {
 viewer.addEventListener('line-select', selection)
 source.addEventListener('input', () => { clear(); configure() })
 await setupLibrary()
-selection()
 configure()
+selection()
 
 function show(quick) {
   if (!quick && !form.reportValidity()) return
