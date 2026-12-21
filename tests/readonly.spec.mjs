@@ -182,3 +182,87 @@ test('playground read-only switch, starting link and export', async ({ page }) =
   await expect(page.getByLabel('Read-only')).not.toBeChecked()
   await expect(page.locator('#prose')).toBeVisible()
 })
+
+test('read-only set while detached still clears the selection on reattach', async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.clipboard.writeText = async value => { window.copied = value }
+  })
+  await page.route('**/detached', route => route.fulfill({
+    contentType: 'text/html',
+    body: `<!doctype html><code-embed id="one" highlight="4"><pre>${code}</pre></code-embed>` +
+      `<code-embed highlight="4"><pre>${code}</pre></code-embed>` +
+      '<script type="module" src="/lib/code-embed.js"></script>',
+  }))
+  await page.goto('/detached')
+  for (const index of [0, 1]) {
+    const viewer = page.locator('code-embed').nth(index)
+    await expect(viewer.locator('.ce-row')).toHaveCount(5)
+    await viewer.getByLabel('Select line 1').click()
+    await viewer.getByLabel('Select line 2', { exact: true }).click({ modifiers: ['Shift'] })
+    expect(await viewer.evaluate(el => el.selectedLines)).toBe('1-2')
+    await viewer.evaluate(el => {
+      const parent = el.parentNode, next = el.nextSibling
+      el.remove()
+      el.setAttribute('readonly', '')
+      parent.insertBefore(el, next)
+    })
+    await expect(viewer.locator('.ce-num').first()).toHaveJSProperty('tagName', 'SPAN')
+    expect(await viewer.evaluate(el => el.selectedLines)).toBe('')
+    await expect(viewer.locator('.ce-row.marked')).toHaveCount(1)
+    await expect(viewer.locator('.ce-row').nth(3)).toHaveClass(/marked/)
+    await expect(viewer.locator('.ce-frame')).not.toHaveClass(/has-selection/)
+    await viewer.getByLabel('Copy code', { exact: true }).click()
+    await expect.poll(() => page.evaluate(() => window.copied)).toBe(code)
+  }
+})
+
+test('read-only embeds stay fixed beside interactive ones, during drags and on updates', async ({ page }) => {
+  await page.route('**/pair', route => route.fulfill({
+    contentType: 'text/html',
+    body: `<!doctype html><code-embed id="a" highlight="2"><pre>${code}</pre></code-embed>` +
+      `<code-embed id="b" highlight="3" readonly><pre>${code}</pre></code-embed>` +
+      '<script type="module" src="/lib/code-embed.js"></script>',
+  }))
+  await page.goto('/pair')
+  const [a, b] = [page.locator('#a'), page.locator('#b')]
+  await expect(b.locator('.ce-row')).toHaveCount(5)
+  // Selecting in the interactive embed doesn't disturb the read-only one.
+  await a.getByLabel('Select line 5').click()
+  await expect(page).toHaveURL(/#a-L5$/)
+  await expect(b.locator('.ce-row.marked')).toHaveAttribute('id', 'b-L3')
+  await page.evaluate(() => { location.hash = 'b-L1' })
+  await expect(page).toHaveURL(/#b-L1$/)
+  await expect(b.locator('.ce-row.marked')).toHaveAttribute('id', 'b-L3')
+
+  // Author changes still apply while read-only.
+  await b.evaluate(el => el.setAttribute('highlight', '4-5'))
+  await expect(b.locator('.ce-row.marked')).toHaveCount(2)
+  await b.evaluate(el => { el.code = 'x\ny\nz\nw\nv\nu' })
+  await expect(b.locator('.ce-row')).toHaveCount(6)
+  await expect(b.locator('.ce-row.marked')).toHaveCount(2)
+  await expect(b.locator('button.ce-num, .ce-link')).toHaveCount(0)
+  expect(await b.evaluate(el => el.selectedLines)).toBe('')
+
+  // Turning read-only on mid-drag cancels the drag and keeps the URL.
+  const box = await a.getByLabel('Select line 1').boundingBox()
+  const end = await a.getByLabel('Select line 4').boundingBox()
+  await page.mouse.move(box.x + 5, box.y + 5)
+  await page.mouse.down()
+  await page.mouse.move(end.x + 5, end.y + 5)
+  await expect(a.locator('.ce-row.marked')).toHaveCount(4)
+  await a.evaluate(el => { el.readOnly = true })
+  await page.mouse.up()
+  await expect(a.locator('.ce-row.marked')).toHaveAttribute('id', 'a-L2')
+  expect(await a.evaluate(el => el.selectedLines)).toBe('')
+  await expect(page).toHaveURL(/#b-L1$/)
+})
+
+test('focus stays in the viewer when read-only replaces a focused line number', async ({ page }) => {
+  await open(page, 'highlight="2"')
+  await page.getByLabel('Select line 3').focus()
+  await page.locator('code-embed').evaluate(el => { el.readOnly = true })
+  expect(await page.evaluate(() => document.activeElement.tagName)).toBe('PRE')
+  // A value-only change keeps read-only on without extra events.
+  await page.locator('code-embed').evaluate(el => el.setAttribute('readonly', 'readonly'))
+  expect(await page.evaluate(() => window.events)).toEqual([])
+})

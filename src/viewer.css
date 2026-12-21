@@ -56,6 +56,10 @@ code-embed .ce-frame .ce-num {
 /* Read-only numbers are plain text, so touch scrolling over the gutter keeps working. */
 code-embed .ce-frame button.ce-num { touch-action: none }
 code-embed .ce-frame button.ce-num:hover { background: color-mix(in srgb, var(--accent) 8%, transparent) }
+/* Covers interactive pre-rendered markup until the element upgrades it. */
+code-embed[readonly] .ce-frame button.ce-num, code-embed[readonly] .ce-frame button.ce-num:hover {
+  cursor: auto; touch-action: auto; background: none;
+}
 code-embed .ce-num::before { content: attr(data-n) }
 code-embed .added { --marker: #36ba78 }
 code-embed .removed { --marker: #ee5964 }

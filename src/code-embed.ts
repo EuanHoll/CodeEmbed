@@ -74,7 +74,9 @@ export class CodeEmbed extends HTMLElement {
   attributeChangedCallback(name: string, previous: string | null, value: string | null) {
     if (!this.active || previous === value) return
     if (name === 'highlight') this.select(this.selection)
-    else if (name === 'readonly') this.toggleReadOnly()
+    else if (name === 'readonly') {
+      if ((previous === null) !== (value === null)) this.toggleReadOnly()
+    }
     else if (name !== 'focus' && name !== 'wrap') this.render()
   }
 
@@ -114,31 +116,34 @@ export class CodeEmbed extends HTMLElement {
   }
 
   // Swap the gutter between buttons and plain numbers without re-highlighting,
-  // so pre-rendered viewers never need the syntax engine for this.
+  // so pre-rendered viewers never need the syntax engine for this. Runs after
+  // every render and upgrade too, because the attribute can change while the
+  // element is detached and its callbacks are inactive.
   private syncReadOnly() {
     const readonly = this.readOnly
+    const focused = this.contains(document.activeElement) && document.activeElement!.classList.contains('ce-num')
     this.querySelectorAll<HTMLElement>('.ce-num').forEach(num => {
       if ((num.tagName === 'BUTTON') !== readonly) return
       const row = num.closest('.ce-row')!
       const diff = row.classList.contains('added') ? ' added' : row.classList.contains('removed') ? ' removed' : ''
       num.outerHTML = lineNumber(Number(num.dataset.n), diff, row.classList.contains('marked'), readonly)
     })
+    // Keep keyboard users inside the viewer when their line number is replaced.
+    if (focused && !this.contains(document.activeElement)) this.querySelector<HTMLElement>('.ce-frame pre')?.focus()
     if (readonly) this.querySelector('.ce-link')?.remove()
     else if (this.id && !this.querySelector('.ce-link')) {
       this.querySelector('.ce-actions')?.insertAdjacentHTML('afterbegin', linkButton)
+    }
+    if (readonly && this.selection) {
+      this.select('')
+      this.notifySelection()
     }
   }
 
   private toggleReadOnly() {
     this.cancelDrag?.()
     this.syncReadOnly()
-    if (!this.readOnly) {
-      if (this.id) this.onHash()
-      return
-    }
-    const previous = this.selection
-    this.select('')
-    if (previous) this.notifySelection()
+    if (!this.readOnly && this.id) this.onHash()
   }
 
   private onHash = () => {
